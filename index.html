@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mini App - Noticias</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #f5f5f5;
+            padding-bottom: 20px;
+        }
+        
+        .header {
+            background: #FF5722;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .news-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .news-card:active {
+            transform: scale(0.98);
+        }
+        
+        .news-category {
+            display: inline-block;
+            background: #FF5722;
+            color: white;
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .news-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+        
+        .news-excerpt {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+        
+        .news-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .news-date {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .news-source {
+            font-weight: 600;
+            color: #FF5722;
+        }
+        
+        .refresh-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #FF5722;
+            color: white;
+            border: none;
+            font-size: 24px;
+            box-shadow: 0 4px 12px rgba(255, 87, 34, 0.4);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .refresh-btn:active {
+            transform: scale(0.9);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+        
+        .powered-by {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📰 Noticias</h1>
+        <p>Últimas noticias y actualidad</p>
+    </div>
+    
+    <div class="container" id="newsContainer">
+        <div class="loading">Cargando noticias...</div>
+    </div>
+    
+    <button class="refresh-btn" onclick="loadNews()" title="Actualizar">🔄</button>
+    
+    <div class="powered-by">
+        Mini App · Powered by MiniApp Platform
+    </div>
+
+    <script>
+        // Base de datos de noticias simuladas
+        const newsDatabase = [
+            {
+                id: 1,
+                category: 'Tecnología',
+                title: 'Nueva actualización de IA revoluciona la industria',
+                excerpt: 'Los últimos avances en inteligencia artificial están transformando la forma en que trabajamos y vivimos.',
+                source: 'Tech News',
+                date: new Date(Date.now() - 1000 * 60 * 30), // 30 min ago
+            },
+            {
+                id: 2,
+                category: 'Negocios',
+                title: 'Startups latinoamericanas reciben inversión récord',
+                excerpt: 'El ecosistema de startups en América Latina alcanza nuevos máximos con inversiones millonarias.',
+                source: 'Business Today',
+                date: new Date(Date.now() - 1000 * 60 * 60 * 2), // 2 hours ago
+            },
+            {
+                id: 3,
+                category: 'Ciencia',
+                title: 'Descubrimiento científico promete revolucionar la medicina',
+                excerpt: 'Investigadores hacen un hallazgo que podría cambiar el tratamiento de enfermedades crónicas.',
+                source: 'Science Daily',
+                date: new Date(Date.now() - 1000 * 60 * 60 * 5), // 5 hours ago
+            },
+            {
+                id: 4,
+                category: 'Deportes',
+                title: 'Colombia brilla en competencia internacional',
+                excerpt: 'Atletas colombianos logran medallas de oro en campeonato mundial.',
+                source: 'Sports World',
+                date: new Date(Date.now() - 1000 * 60 * 60 * 8), // 8 hours ago
+            },
+            {
+                id: 5,
+                category: 'Tecnología',
+                title: 'Nuevas apps móviles transforman el comercio',
+                excerpt: 'Las mini aplicaciones están revolucionando la forma en que compramos y vendemos productos.',
+                source: 'Mobile Trends',
+                date: new Date(Date.now() - 1000 * 60 * 60 * 12), // 12 hours ago
+            },
+        ];
+        
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            
+            if (seconds < 60) return 'Hace un momento';
+            if (seconds < 3600) return `Hace ${Math.floor(seconds / 60)} min`;
+            if (seconds < 86400) return `Hace ${Math.floor(seconds / 3600)} horas`;
+            return `Hace ${Math.floor(seconds / 86400)} días`;
+        }
+        
+        function loadNews() {
+            const container = document.getElementById('newsContainer');
+            container.innerHTML = '';
+            
+            // Simular delay de carga
+            setTimeout(() => {
+                newsDatabase.forEach(news => {
+                    const card = document.createElement('div');
+                    card.className = 'news-card';
+                    card.onclick = () => openNews(news);
+                    
+                    card.innerHTML = `
+                        <div class="news-category">${news.category}</div>
+                        <div class="news-title">${news.title}</div>
+                        <div class="news-excerpt">${news.excerpt}</div>
+                        <div class="news-meta">
+                            <div class="news-date">
+                                🕐 ${getTimeAgo(news.date)}
+                            </div>
+                            <div class="news-source">${news.source}</div>
+                        </div>
+                    `;
+                    
+                    container.appendChild(card);
+                });
+                
+                // Comunicar con la app principal
+                if (window.MiniAppBridge) {
+                    window.MiniAppBridge.showToast('Noticias actualizadas');
+                }
+            }, 500);
+        }
+        
+        function openNews(news) {
+            if (window.MiniAppBridge) {
+                window.MiniAppBridge.sendMessage('open_news', {
+                    id: news.id,
+                    title: news.title
+                });
+                window.MiniAppBridge.showToast(`Abriendo: ${news.title}`);
+            } else {
+                alert(`Noticia:\n\n${news.title}\n\n${news.excerpt}`);
+            }
+        }
+        
+        // Cargar noticias al iniciar
+        loadNews();
+        
+        // Actualizar timestamps cada minuto
+        setInterval(() => {
+            const dates = document.querySelectorAll('.news-date');
+            dates.forEach((dateEl, index) => {
+                dateEl.innerHTML = `🕐 ${getTimeAgo(newsDatabase[index].date)}`;
+            });
+        }, 60000);
+    </script>
+</body>
+</html>
